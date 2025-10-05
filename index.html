@@ -1,0 +1,203 @@
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Password Generator</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Custom Styles -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Custom styles for the range slider thumb */
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            background: #8B5CF6; /* bg-violet-500 */
+            border-radius: 9999px;
+            cursor: pointer;
+            margin-top: -8px; /* Center the thumb vertically */
+        }
+        input[type="range"]::-moz-range-thumb {
+            width: 24px;
+            height: 24px;
+            background: #8B5CF6; /* bg-violet-500 */
+            border-radius: 9999px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-white flex items-center justify-center min-h-screen p-4">
+
+    <div class="w-full max-w-md mx-auto">
+        <h1 class="text-3xl font-bold text-center mb-6 text-slate-300">Password Generator</h1>
+
+        <!-- Password Display -->
+        <div class="relative bg-slate-800 rounded-lg p-4 flex items-center justify-between mb-6 shadow-lg">
+            <span id="password-display" class="text-xl font-mono text-slate-400 break-all">P@ssw0rd!</span>
+            <button id="copy-btn" class="p-2 rounded-md hover:bg-slate-700 transition-colors duration-200" title="Copy to clipboard">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-slate-400">
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+            </button>
+            <div id="copy-feedback" class="absolute right-0 -top-8 bg-violet-500 text-white text-sm font-semibold py-1 px-3 rounded-md transition-opacity duration-300 opacity-0">
+                Copied!
+            </div>
+        </div>
+
+        <!-- Settings Card -->
+        <div class="bg-slate-800 rounded-lg p-6 shadow-lg space-y-6">
+            <!-- Length Slider -->
+            <div class="space-y-3">
+                <div class="flex justify-between items-center">
+                    <label for="length" class="text-lg font-medium text-slate-300">Password Length</label>
+                    <span id="length-value" class="text-2xl font-bold text-violet-400">16</span>
+                </div>
+                <input type="range" id="length" min="6" max="32" value="16" class="w-full h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer">
+            </div>
+
+            <!-- Checkboxes -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="flex items-center space-x-3">
+                    <input type="checkbox" id="uppercase" checked class="w-5 h-5 text-violet-500 bg-slate-700 border-slate-600 rounded focus:ring-violet-600 focus:ring-2">
+                    <label for="uppercase" class="text-md text-slate-300">Include Uppercase</label>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <input type="checkbox" id="lowercase" checked class="w-5 h-5 text-violet-500 bg-slate-700 border-slate-600 rounded focus:ring-violet-600 focus:ring-2">
+                    <label for="lowercase" class="text-md text-slate-300">Include Lowercase</label>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <input type="checkbox" id="numbers" checked class="w-5 h-5 text-violet-500 bg-slate-700 border-slate-600 rounded focus:ring-violet-600 focus:ring-2">
+                    <label for="numbers" class="text-md text-slate-300">Include Numbers</label>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <input type="checkbox" id="symbols" checked class="w-5 h-5 text-violet-500 bg-slate-700 border-slate-600 rounded focus:ring-violet-600 focus:ring-2">
+                    <label for="symbols" class="text-md text-slate-300">Include Symbols</label>
+                </div>
+            </div>
+
+            <!-- Generate Button -->
+            <button id="generate-btn" class="w-full bg-violet-600 hover:bg-violet-700 text-white font-bold py-3 px-4 rounded-lg transition-colors duration-200 text-lg shadow-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-slate-800 focus:ring-violet-500">
+                Generate Password
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const lengthSlider = document.getElementById('length');
+        const lengthValue = document.getElementById('length-value');
+        const passwordDisplay = document.getElementById('password-display');
+        const generateBtn = document.getElementById('generate-btn');
+        const copyBtn = document.getElementById('copy-btn');
+        const copyFeedback = document.getElementById('copy-feedback');
+
+        const uppercaseCheckbox = document.getElementById('uppercase');
+        const lowercaseCheckbox = document.getElementById('lowercase');
+        const numbersCheckbox = document.getElementById('numbers');
+        const symbolsCheckbox = document.getElementById('symbols');
+
+        // Character sets
+        const charSets = {
+            uppercase: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+            lowercase: 'abcdefghijklmnopqrstuvwxyz',
+            numbers: '0123456789',
+            symbols: '!@#$%^&*()_+~`|}{[]:;?><,./-='
+        };
+        
+        // --- Functions ---
+
+        /**
+         * Generates a random password based on selected criteria.
+         */
+        function generatePassword() {
+            const length = parseInt(lengthSlider.value, 10);
+            
+            // Build a string of all allowed characters
+            let charset = '';
+            if (uppercaseCheckbox.checked) charset += charSets.uppercase;
+            if (lowercaseCheckbox.checked) charset += charSets.lowercase;
+            if (numbersCheckbox.checked) charset += charSets.numbers;
+            if (symbolsCheckbox.checked) charset += charSets.symbols;
+
+            // Handle case where no checkboxes are selected
+            if (charset === '') {
+                passwordDisplay.textContent = 'Select options';
+                return;
+            }
+
+            let newPassword = '';
+            for (let i = 0; i < length; i++) {
+                const randomIndex = Math.floor(Math.random() * charset.length);
+                newPassword += charset[randomIndex];
+            }
+            
+            passwordDisplay.textContent = newPassword;
+        }
+
+        /**
+         * Copies the generated password to the clipboard.
+         */
+        function copyToClipboard() {
+            const password = passwordDisplay.textContent;
+            
+            // Check for valid password before copying
+            if (!password || password === 'Select options') return;
+            
+            // Use a temporary textarea to copy text
+            const textarea = document.createElement('textarea');
+            textarea.value = password;
+            document.body.appendChild(textarea);
+            textarea.select();
+            
+            try {
+                // Use execCommand for better compatibility in sandboxed environments
+                document.execCommand('copy');
+                showCopyFeedback();
+            } catch (err) {
+                console.error('Failed to copy text: ', err);
+            }
+            
+            document.body.removeChild(textarea);
+        }
+        
+        /**
+         * Shows a "Copied!" feedback message.
+         */
+        function showCopyFeedback() {
+            copyFeedback.classList.remove('opacity-0');
+            setTimeout(() => {
+                copyFeedback.classList.add('opacity-0');
+            }, 2000);
+        }
+
+        // --- Event Listeners ---
+
+        // Update length display when slider changes
+        lengthSlider.addEventListener('input', (event) => {
+            lengthValue.textContent = event.target.value;
+        });
+
+        // Generate password on button click
+        generateBtn.addEventListener('click', generatePassword);
+
+        // Copy password on button click
+        copyBtn.addEventListener('click', copyToClipboard);
+        
+        // Initial password generation on page load
+        window.addEventListener('load', generatePassword);
+
+    </script>
+</body>
+</html>
